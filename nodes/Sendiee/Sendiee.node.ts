@@ -317,6 +317,8 @@ async function handleSendTemplate(this: IExecuteFunctions, i: number): Promise<I
   if (scheduleEnabled) {
     body.scheduledAt = this.getNodeParameter('scheduledAt', i) as string;
     body.timezone = this.getNodeParameter('timezone', i, 'UTC') as string;
+  } else if (this.getNodeParameter('storeInAIContext', i, false) as boolean) {
+    body.storeInAIContext = true;
   }
 
   const response = await sendieeApiRequest.call(this, 'POST', '/whatsapp/send', body);
@@ -355,6 +357,9 @@ async function handleSendFreeform(this: IExecuteFunctions, i: number): Promise<I
   if (scheduleEnabled) {
     body.scheduledAt = this.getNodeParameter('scheduledAt', i) as string;
     body.timezone = this.getNodeParameter('timezone', i, 'UTC') as string;
+  } else {
+    if (this.getNodeParameter('storeInAIContext', i, false) as boolean) body.storeInAIContext = true;
+    if (this.getNodeParameter('takeOver', i, false) as boolean) body.takeOver = true;
   }
 
   const response = await sendieeApiRequest.call(this, 'POST', '/whatsapp/message', body);

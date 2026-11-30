@@ -383,6 +383,44 @@ export const messageFields: INodeProperties[] = [
     },
   },
 
+  // ─── SHARED: Store in AI context (immediate sends only) ────────────────────
+  // The API drops this flag for scheduled sends, so it is hidden when
+  // "Schedule for Later" is on.
+  {
+    displayName: 'Store in AI Context',
+    name: 'storeInAIContext',
+    type: 'boolean',
+    default: false,
+    description:
+      "Whether to add this message to the contact's AI chat history, so the AI assistant knows what was sent when it replies next. Applies to messages sent now, not scheduled ones.",
+    displayOptions: {
+      show: {
+        resource: ['message'],
+        operation: ['sendTemplate', 'sendFreeform'],
+        scheduleEnabled: [false],
+      },
+    },
+  },
+
+  // ─── sendFreeform: Take over chat (immediate sends only) ──────────────────
+  // Templates never need ownership, and scheduled messages are checked
+  // when they go out, so this only applies to an immediate freeform send.
+  {
+    displayName: 'Take Over Chat',
+    name: 'takeOver',
+    type: 'boolean',
+    default: false,
+    description:
+      'Whether to send even if another responder, such as Meta AI, is handling this WhatsApp chat. Sending takes the chat over. When off, the message is not sent in that case and the node returns a THREAD_NOT_OWNED error.',
+    displayOptions: {
+      show: {
+        resource: ['message'],
+        operation: ['sendFreeform'],
+        scheduleEnabled: [false],
+      },
+    },
+  },
+
   // ─── SHARED: Schedule toggle (sendTemplate + sendFreeform) ─────────────────
   {
     displayName: 'Schedule for Later',
