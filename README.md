@@ -68,6 +68,11 @@ These call the corresponding `GET /v2.0/...` endpoints when you open the dropdow
 ### Scheduled Message
 - List · Get · Cancel
 
+### Meta Event
+- Send · List for Lead
+
+Tell Meta's ads that a lead from a Click-to-WhatsApp ad reached a goal, such as a purchase or a qualified lead, with its value. Find the lead by phone number or contact ID. Add an order number so the same purchase is never counted twice. Needs Meta Pixel connected in Sendiee and an API key with the `meta_events:write` scope (`meta_events:read` to list).
+
 ## Example Workflows
 
 - **Shopify order confirmed → Send WhatsApp template** with order details (templateName picker auto-loads APPROVED templates)
