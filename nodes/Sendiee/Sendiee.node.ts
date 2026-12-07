@@ -18,6 +18,7 @@ import { tagOperations, tagFields } from './descriptions/TagDescription';
 import { customFieldOperations, customFieldFields } from './descriptions/CustomFieldDescription';
 import { chatOperations, chatFields } from './descriptions/ChatDescription';
 import { assistantOperations, assistantFields } from './descriptions/AssistantDescription';
+import { metaEventOperations, metaEventFields } from './descriptions/MetaEventDescription';
 
 import { sendieeApiRequest } from './GenericFunctions';
 
@@ -76,6 +77,7 @@ export class Sendiee implements INodeType {
           { name: 'Chat', value: 'chat', description: 'Inbox: chat history and conversation list' },
           { name: 'Assistant', value: 'assistant', description: 'List and toggle AI assistants' },
           { name: 'Scheduled Message', value: 'scheduledMessage', description: 'View and cancel scheduled messages' },
+          { name: 'Meta Event', value: 'metaEvent', description: 'Send Meta pixel events for leads who came from your Click-to-WhatsApp ads' },
         ],
         default: 'message',
       },
@@ -90,6 +92,7 @@ export class Sendiee implements INodeType {
       ...chatOperations,
       ...assistantOperations,
       ...scheduledMessageOperations,
+      ...metaEventOperations,
 
       // ── Fields per operation ───────────────────────────────────────
       ...messageFields,
@@ -101,6 +104,7 @@ export class Sendiee implements INodeType {
       ...chatFields,
       ...assistantFields,
       ...scheduledMessageFields,
+      ...metaEventFields,
     ],
   };
 
@@ -240,6 +244,10 @@ export class Sendiee implements INodeType {
           if (operation === 'list') responseData = await handleAssistantList.call(this, i);
           else if (operation === 'toggle') responseData = await handleAssistantToggle.call(this, i);
           else throw new NodeOperationError(this.getNode(), `Unknown assistant operation: ${operation}`);
+        } else if (resource === 'metaEvent') {
+          if (operation === 'send') responseData = await handleMetaEventSend.call(this, i);
+          else if (operation === 'list') responseData = await handleMetaEventList.call(this, i);
+          else throw new NodeOperationError(this.getNode(), `Unknown Meta event operation: ${operation}`);
         } else {
           throw new NodeOperationError(this.getNode(), `Unknown resource: ${resource}`);
         }
@@ -416,6 +424,39 @@ async function handleContactGetByPhone(this: IExecuteFunctions, i: number): Prom
 
   const response = await sendieeApiRequest.call(this, 'POST', '/contacts/phone', body);
   return response.data as IDataObject;
+}
+
+// ─── Meta events ──────────────────────────────────────────────────────────────
+
+async function handleMetaEventSend(this: IExecuteFunctions, i: number): Promise<IDataObject> {
+  const findBy = this.getNodeParameter('findBy', i, 'phone') as string;
+  const additional = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
+  const body: IDataObject = { eventName: this.getNodeParameter('eventName', i) as string };
+  if (additional.value !== undefined && additional.value !== '') body.value = additional.value;
+  if (additional.currency) body.currency = additional.currency;
+  if (additional.orderRef) body.orderRef = additional.orderRef;
+  if (additional.eventTime) body.eventTime = new Date(additional.eventTime as string).toISOString();
+
+  let path: string;
+  if (findBy === 'contactId') {
+    const contactId = (this.getNodeParameter('contactId', i) as string).trim();
+    path = `/contacts/${encodeURIComponent(contactId)}/meta-events`;
+  } else {
+    body.phone = this.getNodeParameter('phone', i) as string;
+    if (additional.countryCode) body.countryCode = additional.countryCode;
+    path = '/contacts/phone/meta-events';
+  }
+  const response = await sendieeApiRequest.call(this, 'POST', path, body);
+  return response.data as IDataObject;
+}
+
+async function handleMetaEventList(this: IExecuteFunctions, i: number): Promise<IDataObject[]> {
+  const contactId = (this.getNodeParameter('contactId', i) as string).trim();
+  const limit = this.getNodeParameter('limit', i, 50) as number;
+  const response = await sendieeApiRequest.call(
+    this, 'GET', `/contacts/${encodeURIComponent(contactId)}/meta-events`, {}, { limit },
+  );
+  return response.data as IDataObject[];
 }
 
 async function handleContactFilter(this: IExecuteFunctions, i: number): Promise<IDataObject[]> {
